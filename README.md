@@ -94,11 +94,24 @@ O cliente deste projeto usa o caminho **stdio + sessão explícita** (não o `Mu
 
 1. `load_dotenv()` lê o `.env` e `APIKEY_OPENROUTER` é passada ao `ChatOpenRouter` (modelo `z-ai/glm-5.3-flash`).
 2. `StdioServerParameters` descreve **como iniciar o servidor**: `command="python"` + o caminho de `math_server.py`. O cliente sobe esse processo como filho.
-3. `stdio_client(...)` abre os pipes (`read`, `write`) de comunicação com o subprocesso.
+3. `stdio_client(...)` abre os pipes (`read`, `write`) de comunicação com o subprocesso — ver explicação do `as` e da ordem da tupla abaixo.
 4. `ClientSession(...)` + `await session.initialize()` fazem o handshake MCP (troca de capacidades, versão do protocolo).
 5. `load_mcp_tools(session)` descobre as ferramentas do servidor (`add`, `multiply`) e devolve `StructuredTool`s do LangChain.
 6. `create_agent(model=llm, tools=tools)` monta o grafo LangGraph (modelo + nó de ferramentas).
 7. `await agent.ainvoke(...)` executa o agente com a pergunta e `print` mostra a última mensagem.
+
+### O que é esse `as (read, write)` e por que a ordem importa
+
+```python
+async with stdio_client(stdio_server_parameters) as (read, write):
+```
+
+- **`async with`** é um *context manager* assíncrono: ele prepara o recurso na entrada do bloco e **garante a limpeza na saída**, mesmo se der erro. Aqui ele sobe o subprocesso, abre os pipes e, quando o bloco termina, fecha as conexões e encerra o processo filho — você não precisa chamar `.close()` manualmente.
+- **`as (read, write)`** é a *desempacotação* do valor que o `stdio_client` devolve ao entrar no bloco. Ele retorna uma **tupla de dois streams**: `(read_stream, write_stream)`. O nome `as` apenas "pega" esse valor e dá os nomes locais `read` e `write` para usar dentro do bloco. É o mesmo mecanismo de `with open(...) as f`, só que assíncrono.
+
+**Por que a ordem importa:** a tupla é posicional — o `stdio_client` sempre devolve o stream de **leitura primeiro** e o de **escrita segundo**. Se você trocar para `as (write, read)`, os nomes ficam invertidos e o `ClientSession` tentará ler do stream de escrita e escrever no de leitura, quebrando a comunicação com erros de stream fechado/Inválido. Ou seja: não é qualquer nome, é a **posição** que define qual stream é qual. Convenção: `read` = o que o servidor te envia; `write` = o que você envia ao servidor.
+
+> Dica: o mesmo vale para `async with ClientSession(...) as session` — o `as session` nomeia a sessão já inicializada (após `await session.initialize()`) para ser usada no restante do bloco.
 
 ### Por que `ainvoke` e não `invoke` — armadilha já encontrada
 

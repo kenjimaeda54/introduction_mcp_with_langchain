@@ -27,6 +27,8 @@ stdio_server_parameters = StdioServerParameters(
 
 
 async def main():
+    # a orderm de read e write é importante, pois o stdio_client espera receber uma tupla (read, write)
+    # primerio vem o read, depois o write
     async with stdio_client(stdio_server_parameters) as (read,write):
         async with ClientSession(read_stream=read, write_stream=write) as session:
            await session.initialize()
