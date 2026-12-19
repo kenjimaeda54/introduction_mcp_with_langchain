@@ -11,6 +11,7 @@ Projeto introdutório de **MCP (Model Context Protocol)** com **LangChain**. O o
 │   ├── math_server.py          # servidor MCP via stdio (add, multiply)
 │   └── metrology.server.py     # servidor MCP via SSE (get_metrology)
 ├── pyproject.toml              # dependências e metadados
+├── .env.example                # modelo de variáveis de ambiente (versionado, sem chaves reais)
 └── .env                        # chaves de API (não versionar)
 ```
 
@@ -31,12 +32,23 @@ O projeto usa [uv](https://docs.astral.sh/uv/) e Python >= 3.15.
 uv sync
 ```
 
-Configure as variáveis em `.env` (ver `.env` de exemplo — **não commite suas chaves**):
+Copie o modelo e preencha com suas chaves (o `.env` está no `.gitignore` — **não commite suas chaves**):
 
+```bash
+cp .env.example .env
 ```
-OPEN_ROUTER_API_KEY=...
-LANGSMITH_API_KEY=...
-```
+
+Variáveis usadas pelo projeto:
+
+| Variável | Onde é usada | Para que serve |
+| --- | --- | --- |
+| `OPEN_ROUTER_API_KEY` | `main.py` | Chave do OpenRouter, passada ao `ChatOpenRouter` (modelo `z-ai/glm-5.3-flash`). |
+| `LANGSMITH_API_KEY` | (opcional) | Chave de tracing/observabilidade do LangSmith. |
+| `LANGCHAIN_TRACING_V2` | (opcional) | `true`/`false` — liga o tracing v2. |
+| `LANGCHAIN_ENDPOINT` | (opcional) | Endpoint da API do LangSmith. |
+| `LANGCHAIN_PROJECT` | (opcional) | Nome do projeto onde os traces são agrupados. |
+
+> ⚠️ O código lê a variável como `OPEN_ROUTER_API_KEY` (com `OPEN_`). Se você reutilizar um `.env` de outro projeto onde ela se chama só `API_KEY_MODEL`, renomeie — caso contrário o `ChatOpenRouter` recebe string vazia.
 
 ## Executando
 
